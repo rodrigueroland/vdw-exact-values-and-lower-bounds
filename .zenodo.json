@@ -1,0 +1,22 @@
+{
+  "title": "New Exact Off-Diagonal Values and Formally Verified Lower Bounds for Van der Waerden Numbers",
+  "description": "Twelve new verified computational results on Van der Waerden numbers: three new exact off-diagonal values (OEIS A217008: w(10; 2^7, 3, 3, 3) = 56 and w(11; 2^8, 3, 3, 3) = 58; and w(6; 2, 2, 2, 3, 3, 4) = 67, open since Ahmed 2009), two new diagonal k = 4 lower-bound records (W(7, 4) >= 10,890 and W(9, 4) >= 32,239), and seven consecutive new lower bounds on w(2; 3, t) for 31 <= t <= 37 (w(2; 3, 31) > 954 through w(2; 3, 37) > 1341, +29 cumulative gain, including w(2; 3, 33) > 1088) formally certified in Lean 4 via decide +kernel (zero sorry, zero native_decide). Includes PDF manuscript, all 12 explicit witness colorings, StandaloneKernelCerts.lean, and a zero-dependency Python 3 verifier.",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Roland, Rodrigue",
+      "orcid": "0009-0007-1319-7083"
+    }
+  ],
+  "keywords": [
+    "Van der Waerden numbers",
+    "Ramsey theory",
+    "Lean 4",
+    "formal verification",
+    "OEIS A217008",
+    "OEIS A171081",
+    "combinatorics"
+  ],
+  "license": "cc-by-4.0"
+}
