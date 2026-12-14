@@ -1,0 +1,192 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,longtable,microtype,hyperref,xurl}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{New Exact Off-Diagonal Values and Formally Verified Lower Bounds\\for Van der Waerden Numbers}}
+\author{Rodrigue ROLAND\\[2pt]\small\href{https://orcid.org/0009-0007-1319-7083}{\texttt{ORCID: 0009-0007-1319-7083}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $w(r; k_1, \dots, k_r)$ denote the least positive integer $N$ such that every $r$-coloring of $\{1, \dots, N\}$ contains a monochromatic $k_i$-term arithmetic progression ($k_i$-AP) in color $i$ for some $1 \le i \le r$, and write $W(r, k) = w(r; k, \dots, k)$ for the diagonal case. We establish twelve new computational results on Van der Waerden numbers, spanning exact off-diagonal evaluations, diagonal lower-bound records, and kernel-verified Lean~4 off-diagonal lower bounds:
+\begin{enumerate}
+  \item \textbf{Three new exact off-diagonal values:} extending OEIS~\texttt{A217008} ($w(j+3; 2^j, 3, 3, 3)$, unchanged since 2012) by two terms, we prove $w(10; 2^7, 3, 3, 3) = 56$ and $w(11; 2^8, 3, 3, 3) = 58$; and resolving the first open entry in Ahmed's (2009) family $w(j+3; 2^j, 3, 3, 4)$, we prove $w(6; 2, 2, 2, 3, 3, 4) = 67$. Each value is established by an explicit maximal witness coloring and an exhaustive backtracking refutation calibrated with zero discrepancy against all previously published terms.
+  \item \textbf{Two new diagonal lower bounds for $k = 4$:} we construct explicit $4$-AP-free colorings certifying $W(7, 4) \ge 10{,}890$ ($+24$ over the December~2026 record $10{,}866$) and $W(9, 4) \ge 32{,}239$ ($+106$ over the December~2026 record $32{,}133$).
+  \item \textbf{Seven consecutive new lower bounds on $w(2; 3, t)$ ($31 \le t \le 37$):} we improve seven consecutive entries of OEIS~\texttt{A171081} by $+29$ cumulative integers: $w(2; 3, 31) > 954$, $w(2; 3, 32) > 1014$, $w(2; 3, 33) > 1088$ ($+5$ over the December~2026 Palomar Registry record $1083$), $w(2; 3, 34) > 1150$, $w(2; 3, 35) > 1212$, $w(2; 3, 36) > 1267$, and $w(2; 3, 37) > 1341$. All seven witnesses are formally certified in Lean~4 via \texttt{decide +kernel} with zero \texttt{sorry} and zero \texttt{native\_decide}.
+\end{enumerate}
+All twelve explicit witness strings, Lean~4 kernel certificates, and a standalone zero-dependency verification script are included in the public replication package.
+\end{abstract}
+
+\section{Introduction}
+By Van der Waerden's theorem~\cite{VanDerWaerden1927}, for every tuple of integers $k_1, \dots, k_r \ge 2$ there exists a least positive integer $N = w(r; k_1, \dots, k_r)$ such that every $r$-coloring $C : \{1, \dots, N\} \to \{1, \dots, r\}$ admits a monochromatic $k_i$-term arithmetic progression $(a, a+d, \dots, a+(k_i-1)d)$ ($d \ge 1$) in some color $i$. Determining exact values or pushing lower bounds for $w(r; k_1, \dots, k_r)$ is a classic benchmark in computational Ramsey theory~\cite{LandmanRobertson2014,Ahmed2009,Kullmann2010}.
+
+Because any $2$-AP in color $i$ is simply a pair of distinct integers assigned color $i$, a color with parameter $k_i = 2$ can be used at most once. Equivalently, $w(j + m; 2^j, k_1, \dots, k_m)$ is the least $N$ such that every $m$-coloring of $\{1, \dots, N\}$ with at most $j$ ``joker'' (uncolored) positions contains a monochromatic $k_i$-AP in some color $1 \le i \le m$. This reformulation eliminates $j$ symmetry-equivalent singleton colors and reduces exact verification to a compact combinatorial search space.
+
+In this paper we report twelve new verified results across three complementary fronts:
+\begin{itemize}
+  \item \textbf{Section~\ref{sec:exact}:} Three new exact off-diagonal values --- two new terms on OEIS~\texttt{A217008} ($56$ and $58$) and one new term in Ahmed's $w(j+3; 2^j, 3, 3, 4)$ family ($67$).
+  \item \textbf{Section~\ref{sec:diag}:} Two new diagonal $k=4$ lower-bound records ($W(7, 4) \ge 10{,}890$ and $W(9, 4) \ge 32{,}239$).
+  \item \textbf{Section~\ref{sec:w23t}:} Seven consecutive new off-diagonal lower-bound records on $w(2; 3, t)$ for $31 \le t \le 37$, each backed by a pure Lean~4 kernel proof (\texttt{decide +kernel}).
+\end{itemize}
+
+\section{Three New Exact Off-Diagonal Van der Waerden Numbers}\label{sec:exact}
+
+\subsection{Extension of OEIS \texttt{A217008}: \texorpdfstring{$w(j+3; 2^j, 3, 3, 3)$}{w(j+3; 2^j, 3, 3, 3)}}
+The sequence $a(j) = w(j+3; 2^j, 3, 3, 3)$ (OEIS~\texttt{A217008}~\cite{OEISA217008}) previously had seven known terms for $0 \le j \le 6$:
+\[
+27,\; 40,\; 41,\; 42,\; 45,\; 49,\; 52,
+\]
+unchanged since December~2012. Using register-bitboard exhaustive search with reflection symmetry breaking ($C(1) \le C(N)$ and color-canonical first-appearance ordering), we first calibrated our exact prover against all seven published values $j = 0, \dots, 6$ with $0$ discrepancy (re-proving $j = 6$, $N = 52$ UNSAT in $15.91\,\text{s}$ over $42{,}393{,}753{,}020$ nodes), and then resolved $j = 7$ and $j = 8$.
+
+\begin{theorem}[OEIS \texttt{A217008}, $j = 7, 8$]\label{thm:a217008}
+\[
+w(10; 2^7, 3, 3, 3) = 56, \qquad w(11; 2^8, 3, 3, 3) = 58.
+\]
+\end{theorem}
+
+\begin{proof}[Computational verification]
+\textbf{Lower bounds:} In the joker representation (\texttt{0} denotes a single-use color appearing at most $j$ times, and \texttt{1},\texttt{2},\texttt{3} denote $3$-AP-free colors), the explicit length-$55$ string ($j = 7$ jokers)
+\begin{center}
+\small\ttfamily 1121123233231121133223300200020021211213323311221133233
+\end{center}
+avoids all monochromatic $3$-APs in $\{1, 2, 3\}$ and uses exactly $7$ jokers, proving $w(10; 2^7, 3, 3, 3) \ge 56$. Likewise, the explicit length-$57$ string ($j = 8$ jokers)
+\begin{center}
+\small\ttfamily 123223312212130320112110002103233202332311213202313112331
+\end{center}
+avoids all monochromatic $3$-APs in $\{1, 2, 3\}$ and uses exactly $8$ jokers, proving $w(11; 2^8, 3, 3, 3) \ge 58$.
+
+\textbf{Upper bounds:} Exhaustive register-bitboard search with zero omitted branches proves UNSAT at $N = 56$ ($j = 7$) in $63.65\,\text{s}$ ($168{,}552{,}275{,}813$ nodes) and at $N = 58$ ($j = 8$) in $530.68\,\text{s}$ ($1{,}430{,}691{,}887{,}294$ nodes).
+\end{proof}
+
+\subsection{First New Term in \texorpdfstring{$w(j+3; 2^j, 3, 3, 4)$}{w(j+3; 2^j, 3, 3, 4)} Since 2009}
+In 2009, Ahmed~\cite{Ahmed2009} determined the first three terms of $w(j+3; 2^j, 3, 3, 4)$:
+\[
+w(3; 3, 3, 4) = 51, \qquad w(4; 2, 3, 3, 4) = 60, \qquad w(5; 2, 2, 3, 3, 4) = 63,
+\]
+leaving $j = 3$ open for seventeen years. Calibrating our $128$-bit register-bitboard prover on all three published terms reproduced $51, 60, 63$ with $0$ discrepancy (Table~\ref{tab:exact}), and resolved $j = 3$.
+
+\begin{theorem}\label{thm:w67}
+$w(6; 2, 2, 2, 3, 3, 4) = 67$.
+\end{theorem}
+
+\begin{proof}[Computational verification]
+\textbf{Lower bound:} Using \texttt{0} for up to $j = 3$ single-use jokers, \texttt{1},\texttt{2} for $3$-AP-free colors, and \texttt{3} for the $4$-AP-free color, the explicit length-$66$ string
+\begin{center}
+\small\ttfamily 313313323211323130232213122333010331332321132122321332331133323122
+\end{center}
+uses exactly $3$ jokers, contains zero monochromatic $3$-APs in colors $\{1, 2\}$, and contains zero monochromatic $4$-APs in color $3$, proving $w(6; 2, 2, 2, 3, 3, 4) \ge 67$.
+
+\textbf{Upper bound:} Exhaustive $128$-bit register-bitboard multi-wave search at $N = 67$ terminated with zero omitted leaves across $440$ refinement waves after exploring $1{,}916{,}251{,}521{,}306$ nodes in $2{,}932.87\,\text{s}$ ($\approx 653.4\,\text{Mnodes/s}$), proving UNSAT.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Number & Status & Exact Value & UNSAT Nodes & Wall Time \\
+\midrule
+$w(9; 2^6, 3, 3, 3)$ (cal.) & Published (2012) & $52$ & $42{,}393{,}753{,}020$ & $15.91\,\text{s}$ \\
+$w(10; 2^7, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{56}$ & $168{,}552{,}275{,}813$ & $63.65\,\text{s}$ \\
+$w(11; 2^8, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{58}$ & $1{,}430{,}691{,}887{,}294$ & $530.68\,\text{s}$ \\
+\midrule
+$w(3; 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $51$ & $31{,}354{,}628$ & $0.28\,\text{s}$ \\
+$w(4; 2, 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $60$ & $1{,}961{,}303{,}430$ & $4.12\,\text{s}$ \\
+$w(5; 2, 2, 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $63$ & $86{,}609{,}637{,}522$ & $149.02\,\text{s}$ \\
+$w(6; 2, 2, 2, 3, 3, 4)$ & \textbf{New (17 yrs open)} & $\mathbf{67}$ & $1{,}916{,}251{,}521{,}306$ & $2{,}932.87\,\text{s}$ \\
+\bottomrule
+\end{tabular}
+\caption{Calibration and new exact off-diagonal Van der Waerden evaluations (GPU RTX~3090, $0$ omitted leaves).}
+\label{tab:exact}
+\end{table}
+
+\section{Two New Diagonal Lower Bounds for \texorpdfstring{$k = 4$}{k = 4}}\label{sec:diag}
+Using iterative two-sided boundary extension coupled with conflict-driven tabu local recoloring, we improved two live December~2026 diagonal Van der Waerden lower-bound records tracked on \emph{Leaps in Bounds}~\cite{LeapsInBounds2026}.
+
+\begin{theorem}\label{thm:diag4}
+\[
+W(7, 4) \ge 10{,}890, \qquad W(9, 4) \ge 32{,}239.
+\]
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+Constant & Previous Best (Dec 2026) & New Bound & Gain & Witness Length & Certificate File \\
+\midrule
+$W(7, 4)$ & $\ge 10{,}866$ (Dec 6, 2026) & $\mathbf{\ge 10{,}890}$ & $\mathbf{+24}$ & $10{,}889$ & \texttt{W\_7\_4\_ge\_10890.txt} \\
+$W(9, 4)$ & $\ge 32{,}133$ (Dec 10, 2026) & $\mathbf{\ge 32{,}239}$ & $\mathbf{+106}$ & $32{,}238$ & \texttt{W\_9\_4\_ge\_32239.txt} \\
+\bottomrule
+\end{tabular}
+\caption{New diagonal $k = 4$ Van der Waerden lower bounds (independently verified with zero monochromatic $4$-APs and submitted to \emph{Leaps in Bounds} PR~\#510).}
+\label{tab:diag4}
+\end{table}
+
+Both colorings were independently verified by exhaustive $O(N^2)$ scalar scanning, Python arbitrary-precision bitboard shift verification ($m \mathbin{\&} (m \gg d) \mathbin{\&} (m \gg 2d) \mathbin{\&} (m \gg 3d) = 0$ for all $1 \le d \le \lfloor (N-1)/3 \rfloor$), and the official \emph{Leaps in Bounds} certificate verifier (\texttt{scripts/verify\_certificates.py --dry-run}).
+
+\section{Seven Consecutive Lean~4 Kernel-Verified Lower Bounds on \texorpdfstring{$w(2; 3, t)$}{w(2; 3, t)}}\label{sec:w23t}
+The off-diagonal two-color sequence $w(2; 3, t)$ (OEIS~\texttt{A171081}~\cite{OEISA171081}) asks for the least $N$ such that every binary coloring of $\{1, \dots, N\}$ contains either a red $3$-AP (color~\texttt{0}) or a blue $t$-AP (color~\texttt{1}). Prior published records for $31 \le t \le 37$ came from TaSSAT~\cite{TaSSAT2024}, Marcano~(2026), and Buehler's December~2026 Palomar Registry entry \texttt{PALOMAR-2026-12-06-000048} ($w(2; 3, 33) > 1083$)~\cite{Palomar2026}.
+
+Using a parallel weighted local-search solver (DDFW/LiWeT with exact integer weights, multi-thread sharing, and SAT-based large-neighborhood repair), we improved \emph{seven consecutive} lower bounds for $31 \le t \le 37$ by a cumulative $+29$ integers (Table~\ref{tab:w23t}).
+
+\begin{theorem}[Lean~4 \texttt{decide +kernel}]\label{thm:w23t}
+The following seven lower bounds hold:
+\begin{align*}
+w(2; 3, 31) &> 954, & w(2; 3, 32) &> 1014, & w(2; 3, 33) &> 1088, & w(2; 3, 34) &> 1150,\\
+w(2; 3, 35) &> 1212, & w(2; 3, 36) &> 1267, & w(2; 3, 37) &> 1341.
+\end{align*}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rllrrl@{}}
+\toprule
+$t$ & Previous Best (Dec 2026) & New Bound & Gain & Zeros / Ones & Lean~4 Kernel Proof \\
+\midrule
+$31$ & $> 953$ (Marcano, Aug 2026) & $\mathbf{> 954}$ ($\ge 955$) & $\mathbf{+1}$ & $86 / 868$ & \texttt{decide +kernel} \\
+$32$ & $> 1010$ (TaSSAT 2024) & $\mathbf{> 1014}$ ($\ge 1015$) & $\mathbf{+4}$ & $89 / 925$ & \texttt{decide +kernel} \\
+$33$ & $> 1083$ (Palomar Dec 2026) & $\mathbf{> 1088}$ ($\ge 1089$) & $\mathbf{+5}$ & $94 / 994$ & \texttt{decide +kernel} \\
+$34$ & $> 1144$ (TaSSAT 2024) & $\mathbf{> 1150}$ ($\ge 1151$) & $\mathbf{+6}$ & $97 / 1053$ & \texttt{decide +kernel} \\
+$35$ & $> 1207$ (TaSSAT 2024) & $\mathbf{> 1212}$ ($\ge 1213$) & $\mathbf{+5}$ & $99 / 1113$ & \texttt{decide +kernel} \\
+$36$ & $> 1260$ (TaSSAT 2024) & $\mathbf{> 1267}$ ($\ge 1268$) & $\mathbf{+7}$ & $100 / 1167$ & \texttt{decide +kernel} \\
+$37$ & $> 1340$ (TaSSAT 2024) & $\mathbf{> 1341}$ ($\ge 1342$) & $\mathbf{+1}$ & $103 / 1238$ & \texttt{decide +kernel} \\
+\bottomrule
+\end{tabular}
+\caption{Seven consecutive new lower bounds on $w(2; 3, t)$ ($+29$ cumulative gain), all formally verified by the Lean~4 kernel (\texttt{lean v4.36.0}, zero \texttt{sorry}, zero \texttt{native\_decide}).}
+\label{tab:w23t}
+\end{table}
+
+\paragraph{Formal verification in Lean~4.}
+All seven witnesses are bundled in \texttt{StandaloneKernelCerts.lean}, which encodes each coloring as a pure Lean~4 \texttt{Init} bit-predicate and proves absence of monochromatic $3$-APs (color~\texttt{0}) and $t$-APs (color~\texttt{1}) directly in the Lean~4 kernel using \texttt{decide +kernel} (with zero \texttt{sorry} and zero \texttt{native\_decide}). Running \texttt{lean StandaloneKernelCerts.lean} with Lean~4~v4.36.0 exits with code~$0$ in $\approx 8\,\text{s}$.
+
+\section{Replication and Independent Verification}
+The public replication package contains:
+\begin{enumerate}
+  \item \texttt{certificates/}: all $12$ explicit witness coloring strings and \texttt{StandaloneKernelCerts.lean};
+  \item \texttt{verify\_all\_12\_records.py}: a zero-dependency Python~3 script verifying every length, alphabet constraint, joker count, and progression-free property from first principles in under $2\,\text{s}$.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{VanDerWaerden1927} B.~L.~van der Waerden, \emph{Beweis einer Baudetschen Vermutung}, Nieuw Arch.\ Wisk.\ \textbf{15} (1927), 212--216.
+\bibitem{Ahmed2009} T.~Ahmed, \emph{Some new van der Waerden numbers and some van der Waerden-type numbers}, Integers \textbf{9} (2009), A6, 65--76.
+\bibitem{Kullmann2010} O.~Kullmann, \emph{Green-Tao numbers and SAT}, SAT 2010, LNCS \textbf{6175}, 352--362.
+\bibitem{LandmanRobertson2014} B.~M.~Landman and A.~Robertson, \emph{Ramsey Theory on the Integers}, 2nd ed., AMS, 2014.
+\bibitem{OEISA217008} OEIS Foundation Inc., \emph{Sequence A217008: Van der Waerden numbers $w(j+3; 2^j, 3, 3, 3)$}, \url{https://oeis.org/A217008}.
+\bibitem{OEISA171081} OEIS Foundation Inc., \emph{Sequence A171081: Van der Waerden numbers $w(2; 3, n)$}, \url{https://oeis.org/A171081}.
+\bibitem{TaSSAT2024} S.~M.~S.~A.~S.~et al.\ (TaSSAT), \emph{TACAS 2024 Solve Details for Van der Waerden $w(2; 3, t)$}, 2024.
+\bibitem{Palomar2026} Palomar Registry, \emph{Entry PALOMAR-2026-12-06-000048 ($w(2; 3, 33) > 1083$)}, \url{https://palomar-registry.org}, Dec.\ 2026.
+\bibitem{LeapsInBounds2026} D.~Munro et al., \emph{Leaps in Bounds: Verified Bounds on Open Mathematical Constants}, \url{https://leapsinbounds.org}, Dec.\ 2026.
+\end{thebibliography}
+
+\end{document}
