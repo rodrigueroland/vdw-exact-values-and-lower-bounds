@@ -10,19 +10,24 @@
 
 \title{\textbf{New Exact Off-Diagonal Values and Formally Verified Lower Bounds\\for Van der Waerden Numbers}}
 \author{Rodrigue ROLAND\\[2pt]\small\href{https://orcid.org/0009-0007-1319-7083}{\texttt{ORCID: 0009-0007-1319-7083}}}
-\date{\today}
+\date{December 17, 2026 \quad (Version 2.0)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Let $w(r; k_1, \dots, k_r)$ denote the least positive integer $N$ such that every $r$-coloring of $\{1, \dots, N\}$ contains a monochromatic $k_i$-term arithmetic progression ($k_i$-AP) in color $i$ for some $1 \le i \le r$, and write $W(r, k) = w(r; k, \dots, k)$ for the diagonal case. We establish twelve new computational results on Van der Waerden numbers, spanning exact off-diagonal evaluations, diagonal lower-bound records, and kernel-verified Lean~4 off-diagonal lower bounds:
+Let $w(r; k_1, \dots, k_r)$ denote the least positive integer $N$ such that every $r$-coloring of $\{1, \dots, N\}$ contains a monochromatic $k_i$-term arithmetic progression ($k_i$-AP) in color $i$ for some $1 \le i \le r$, and write $W(r, k) = w(r; k, \dots, k)$ for the diagonal case. We establish fifteen verified computational results on Van der Waerden numbers, spanning exact off-diagonal evaluations, diagonal lower-bound records, and kernel-verified Lean~4 off-diagonal lower bounds:
 \begin{enumerate}
-  \item \textbf{Three new exact off-diagonal values:} extending OEIS~\texttt{A217008} ($w(j+3; 2^j, 3, 3, 3)$, unchanged since 2012) by two terms, we prove $w(10; 2^7, 3, 3, 3) = 56$ and $w(11; 2^8, 3, 3, 3) = 58$; and resolving the first open entry in Ahmed's (2009) family $w(j+3; 2^j, 3, 3, 4)$, we prove $w(6; 2, 2, 2, 3, 3, 4) = 67$. Each value is established by an explicit maximal witness coloring and an exhaustive backtracking refutation calibrated with zero discrepancy against all previously published terms.
+  \item \textbf{Six exact off-diagonal evaluations:} extending OEIS~\texttt{A217008} ($w(j+3; 2^j, 3, 3, 3)$, whose published values stopped at $j = 6$ in 2012) through $j = 11$, we independently confirm $w(10; 2^7, 3, 3, 3) = 56$ (first proposed in draft by O.~J.~Khamaisi, Dec.~2026) and establish four new exact values:
+  \begin{align*}
+  w(11; 2^8, 3, 3, 3) &= 58, & w(12; 2^9, 3, 3, 3) &= 60,\\
+  w(13; 2^{10}, 3, 3, 3) &= 62, & w(14; 2^{11}, 3, 3, 3) &= 64.
+  \end{align*}
+  We also resolve the first open entry in Ahmed's (2009) family $w(j+3; 2^j, 3, 3, 4)$, proving $w(6; 2, 2, 2, 3, 3, 4) = 67$. Each value is established by an explicit maximal witness coloring and an exhaustive register-bitboard refutation calibrated with zero discrepancy against all previously known terms (reaching $174.98$ trillion nodes for $j = 11$).
   \item \textbf{Two new diagonal lower bounds for $k = 4$:} we construct explicit $4$-AP-free colorings certifying $W(7, 4) \ge 10{,}890$ ($+24$ over the December~2026 record $10{,}866$) and $W(9, 4) \ge 32{,}239$ ($+106$ over the December~2026 record $32{,}133$).
   \item \textbf{Seven consecutive new lower bounds on $w(2; 3, t)$ ($31 \le t \le 37$):} we improve seven consecutive entries of OEIS~\texttt{A171081} by $+29$ cumulative integers: $w(2; 3, 31) > 954$, $w(2; 3, 32) > 1014$, $w(2; 3, 33) > 1088$ ($+5$ over the December~2026 Palomar Registry record $1083$), $w(2; 3, 34) > 1150$, $w(2; 3, 35) > 1212$, $w(2; 3, 36) > 1267$, and $w(2; 3, 37) > 1341$. All seven witnesses are formally certified in Lean~4 via \texttt{decide +kernel} with zero \texttt{sorry} and zero \texttt{native\_decide}.
 \end{enumerate}
-All twelve explicit witness strings, Lean~4 kernel certificates, and a standalone zero-dependency verification script are included in the public replication package.
+All fifteen explicit witness strings, Lean~4 kernel certificates, and standalone zero-dependency verification scripts are included in the public replication package.
 \end{abstract}
 
 \section{Introduction}
@@ -30,40 +35,48 @@ By Van der Waerden's theorem~\cite{VanDerWaerden1927}, for every tuple of intege
 
 Because any $2$-AP in color $i$ is simply a pair of distinct integers assigned color $i$, a color with parameter $k_i = 2$ can be used at most once. Equivalently, $w(j + m; 2^j, k_1, \dots, k_m)$ is the least $N$ such that every $m$-coloring of $\{1, \dots, N\}$ with at most $j$ ``joker'' (uncolored) positions contains a monochromatic $k_i$-AP in some color $1 \le i \le m$. This reformulation eliminates $j$ symmetry-equivalent singleton colors and reduces exact verification to a compact combinatorial search space.
 
-In this paper we report twelve new verified results across three complementary fronts:
+In this paper (Version~2.0, extending Version~1.0 with three additional exact terms on OEIS~\texttt{A217008}) we report fifteen verified results across three complementary fronts:
 \begin{itemize}
-  \item \textbf{Section~\ref{sec:exact}:} Three new exact off-diagonal values --- two new terms on OEIS~\texttt{A217008} ($56$ and $58$) and one new term in Ahmed's $w(j+3; 2^j, 3, 3, 4)$ family ($67$).
+  \item \textbf{Section~\ref{sec:exact}:} Six exact off-diagonal evaluations --- extending OEIS~\texttt{A217008} through $j = 11$ ($56, 58, 60, 62, 64$) and establishing the first new term in Ahmed's $w(j+3; 2^j, 3, 3, 4)$ family since 2009 ($67$).
   \item \textbf{Section~\ref{sec:diag}:} Two new diagonal $k=4$ lower-bound records ($W(7, 4) \ge 10{,}890$ and $W(9, 4) \ge 32{,}239$).
   \item \textbf{Section~\ref{sec:w23t}:} Seven consecutive new off-diagonal lower-bound records on $w(2; 3, t)$ for $31 \le t \le 37$, each backed by a pure Lean~4 kernel proof (\texttt{decide +kernel}).
 \end{itemize}
 
-\section{Three New Exact Off-Diagonal Van der Waerden Numbers}\label{sec:exact}
+\section{Exact Off-Diagonal Van der Waerden Numbers}\label{sec:exact}
 
-\subsection{Extension of OEIS \texttt{A217008}: \texorpdfstring{$w(j+3; 2^j, 3, 3, 3)$}{w(j+3; 2^j, 3, 3, 3)}}
-The sequence $a(j) = w(j+3; 2^j, 3, 3, 3)$ (OEIS~\texttt{A217008}~\cite{OEISA217008}) previously had seven known terms for $0 \le j \le 6$:
+\subsection{Extension of OEIS \texorpdfstring{\texttt{A217008}}{A217008}: \texorpdfstring{$w(j+3; 2^j, 3, 3, 3)$}{w(j+3; 2^j, 3, 3, 3)}}
+The sequence $a(j) = w(j+3; 2^j, 3, 3, 3)$ (OEIS~\texttt{A217008}~\cite{OEISA217008}) previously had seven published terms for $0 \le j \le 6$:
 \[
 27,\; 40,\; 41,\; 42,\; 45,\; 49,\; 52,
 \]
-unchanged since December~2012. Using register-bitboard exhaustive search with reflection symmetry breaking ($C(1) \le C(N)$ and color-canonical first-appearance ordering), we first calibrated our exact prover against all seven published values $j = 0, \dots, 6$ with $0$ discrepancy (re-proving $j = 6$, $N = 52$ UNSAT in $15.91\,\text{s}$ over $42{,}393{,}753{,}020$ nodes), and then resolved $j = 7$ and $j = 8$.
+unchanged since December~2012, with $a(7) = 56$ proposed in an OEIS draft by O.~J.~Khamaisi in December~2026.
 
-\begin{theorem}[OEIS \texttt{A217008}, $j = 7, 8$]\label{thm:a217008}
-\[
-w(10; 2^7, 3, 3, 3) = 56, \qquad w(11; 2^8, 3, 3, 3) = 58.
-\]
+To resolve $j = 7, \dots, 11$ exhaustively, we implemented a multi-wave GPU register-bitboard backtracking prover combining: (i)~left-to-right $S_3$ color-canonical first-appearance ordering (preserving contiguous suffix pruning without breaking color canonization), (ii)~an undo-delta register stack with $O(1)$ bit-reversed arithmetic-progression propagation, (iii)~exact prefix/suffix and sliding-window sub-value lookup bounds using all already-established terms $a(0), \dots, a(j-1)$, (iv)~future forced-joker Hall filtering, and (v)~2-pass cascaded forced-color unit propagation coupled with $W(2; 3, 3) = 9$ contiguous-run checks whenever zero free jokers remain. Before each new evaluation, the prover was calibrated with zero discrepancy against all previously known values $a(0), \dots, a(j-1)$ (re-proving $j = 6$, $N = 52$ UNSAT in $5.22\,\text{s}$ over $12{,}951{,}142{,}679$ nodes, and $j = 7$, $N = 56$ UNSAT in $20.60\,\text{s}$ over $76{,}003{,}913{,}086$ nodes).
+
+\begin{theorem}[OEIS \texttt{A217008}, $j = 7, \dots, 11$]\label{thm:a217008}
+\begin{align*}
+w(10; 2^7, 3, 3, 3) &= 56, & w(11; 2^8, 3, 3, 3) &= 58, & w(12; 2^9, 3, 3, 3) &= 60,\\
+w(13; 2^{10}, 3, 3, 3) &= 62, & w(14; 2^{11}, 3, 3, 3) &= 64.
+\end{align*}
+Thus OEIS~\texttt{A217008} begins $27, 40, 41, 42, 45, 49, 52, 56, 58, 60, 62, 64$.
 \end{theorem}
 
 \begin{proof}[Computational verification]
-\textbf{Lower bounds:} In the joker representation (\texttt{0} denotes a single-use color appearing at most $j$ times, and \texttt{1},\texttt{2},\texttt{3} denote $3$-AP-free colors), the explicit length-$55$ string ($j = 7$ jokers)
-\begin{center}
-\small\ttfamily 1121123233231121133223300200020021211213323311221133233
-\end{center}
-avoids all monochromatic $3$-APs in $\{1, 2, 3\}$ and uses exactly $7$ jokers, proving $w(10; 2^7, 3, 3, 3) \ge 56$. Likewise, the explicit length-$57$ string ($j = 8$ jokers)
-\begin{center}
-\small\ttfamily 123223312212130320112110002103233202332311213202313112331
-\end{center}
-avoids all monochromatic $3$-APs in $\{1, 2, 3\}$ and uses exactly $8$ jokers, proving $w(11; 2^8, 3, 3, 3) \ge 58$.
+\textbf{Lower bounds:} In the joker representation (\texttt{0} denotes a distinct single-use color appearing at most $j$ times, and \texttt{1},\texttt{2},\texttt{3} denote $3$-AP-free colors), the following five explicit strings avoid all monochromatic $3$-APs in $\{1, 2, 3\}$ and use exactly $j$ jokers, proving $a(j) \ge N + 1$ for $j = 7, 8, 9, 10, 11$:
+\begin{itemize}
+  \item $j = 7$, $N = 55$ ($a(7) \ge 56$, independently confirming Khamaisi's Dec.~2026 draft):\\
+  {\small\ttfamily 1121123233231121133223300200020021211213323311221133233}
+  \item $j = 8$, $N = 57$ ($a(8) \ge 58$):\\
+  {\small\ttfamily 123223312212130320112110002103233202332311213202313112331}
+  \item $j = 9$, $N = 59$ ($a(9) \ge 60$):\\
+  {\small\ttfamily 12122321131332322121331130000000002122321131332322121331133}
+  \item $j = 10$, $N = 61$ ($a(10) \ge 62$):\\
+  {\small\ttfamily 1213211303323012123321332002003120120011320132332311212332133}
+  \item $j = 11$, $N = 63$ ($a(11) \ge 64$):\\
+  {\small\ttfamily 331102311232232113112200221003032000331311213021223213310221322}
+\end{itemize}
 
-\textbf{Upper bounds:} Exhaustive register-bitboard search with zero omitted branches proves UNSAT at $N = 56$ ($j = 7$) in $63.65\,\text{s}$ ($168{,}552{,}275{,}813$ nodes) and at $N = 58$ ($j = 8$) in $530.68\,\text{s}$ ($1{,}430{,}691{,}887{,}294$ nodes).
+\textbf{Upper bounds:} Exhaustive register-bitboard search with zero omitted branches on a single RTX~3090 GPU proves UNSAT at each length $N = a(j)$ (Table~\ref{tab:exact}), culminating in $N = 64$ ($j = 11$) proved UNSAT across $1{,}003$ multi-wave batches after $174{,}979{,}258{,}040{,}279$ nodes ($\log_2 \approx 47.31$ bits) in $37{,}500.27\,\text{s}$ ($\approx 4{,}666\,\text{Mnodes/s}$).
 \end{proof}
 
 \subsection{First New Term in \texorpdfstring{$w(j+3; 2^j, 3, 3, 4)$}{w(j+3; 2^j, 3, 3, 4)} Since 2009}
@@ -90,13 +103,16 @@ uses exactly $3$ jokers, contains zero monochromatic $3$-APs in colors $\{1, 2\}
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}llrrr@{}}
 \toprule
-Number & Status & Exact Value & UNSAT Nodes & Wall Time \\
+Number & Status & Value & UNSAT Nodes & Wall Time \\
 \midrule
-$w(9; 2^6, 3, 3, 3)$ (cal.) & Published (2012) & $52$ & $42{,}393{,}753{,}020$ & $15.91\,\text{s}$ \\
-$w(10; 2^7, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{56}$ & $168{,}552{,}275{,}813$ & $63.65\,\text{s}$ \\
-$w(11; 2^8, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{58}$ & $1{,}430{,}691{,}887{,}294$ & $530.68\,\text{s}$ \\
+$w(9; 2^6, 3, 3, 3)$ (cal.) & Published (2012) & $52$ & $12{,}951{,}142{,}679$ & $5.22\,\text{s}$ \\
+$w(10; 2^7, 3, 3, 3)$ & Confirmed (Khamaisi 2026) & $\mathbf{56}$ & $76{,}003{,}913{,}086$ & $20.60\,\text{s}$ \\
+$w(11; 2^8, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{58}$ & $792{,}155{,}477{,}756$ & $195.49\,\text{s}$ \\
+$w(12; 2^9, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{60}$ & $5{,}409{,}801{,}193{,}381$ & $1{,}283.12\,\text{s}$ \\
+$w(13; 2^{10}, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{62}$ & $31{,}585{,}496{,}879{,}614$ & $6{,}741.61\,\text{s}$ \\
+$w(14; 2^{11}, 3, 3, 3)$ & \textbf{New (OEIS \texttt{A217008})} & $\mathbf{64}$ & $174{,}979{,}258{,}040{,}279$ & $37{,}500.27\,\text{s}$ \\
 \midrule
 $w(3; 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $51$ & $31{,}354{,}628$ & $0.28\,\text{s}$ \\
 $w(4; 2, 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $60$ & $1{,}961{,}303{,}430$ & $4.12\,\text{s}$ \\
@@ -104,7 +120,7 @@ $w(5; 2, 2, 3, 3, 4)$ (cal.) & Published (Ahmed 2009) & $63$ & $86{,}609{,}637{,
 $w(6; 2, 2, 2, 3, 3, 4)$ & \textbf{New (17 yrs open)} & $\mathbf{67}$ & $1{,}916{,}251{,}521{,}306$ & $2{,}932.87\,\text{s}$ \\
 \bottomrule
 \end{tabular}
-\caption{Calibration and new exact off-diagonal Van der Waerden evaluations (GPU RTX~3090, $0$ omitted leaves).}
+\caption{Calibration and exact off-diagonal Van der Waerden evaluations (single RTX~3090 GPU, $0$ omitted leaves; OEIS~\texttt{A217008} timings reflect the upgraded v2 register-bitboard prover).}
 \label{tab:exact}
 \end{table}
 
@@ -119,10 +135,10 @@ W(7, 4) \ge 10{,}890, \qquad W(9, 4) \ge 32{,}239.
 
 \begin{table}[ht]
 \centering
-\small
+\footnotesize
 \begin{tabular}{@{}llrrrl@{}}
 \toprule
-Constant & Previous Best (Dec 2026) & New Bound & Gain & Witness Length & Certificate File \\
+Constant & Previous Best (Dec 2026) & New Bound & Gain & Witness Len. & Certificate File \\
 \midrule
 $W(7, 4)$ & $\ge 10{,}866$ (Dec 6, 2026) & $\mathbf{\ge 10{,}890}$ & $\mathbf{+24}$ & $10{,}889$ & \texttt{W\_7\_4\_ge\_10890.txt} \\
 $W(9, 4)$ & $\ge 32{,}133$ (Dec 10, 2026) & $\mathbf{\ge 32{,}239}$ & $\mathbf{+106}$ & $32{,}238$ & \texttt{W\_9\_4\_ge\_32239.txt} \\
@@ -149,10 +165,10 @@ w(2; 3, 35) &> 1212, & w(2; 3, 36) &> 1267, & w(2; 3, 37) &> 1341.
 
 \begin{table}[ht]
 \centering
-\small
+\footnotesize
 \begin{tabular}{@{}rllrrl@{}}
 \toprule
-$t$ & Previous Best (Dec 2026) & New Bound & Gain & Zeros / Ones & Lean~4 Kernel Proof \\
+$t$ & Previous Best (Dec 2026) & New Bound & Gain & Zeros / Ones & Lean~4 Proof \\
 \midrule
 $31$ & $> 953$ (Marcano, Aug 2026) & $\mathbf{> 954}$ ($\ge 955$) & $\mathbf{+1}$ & $86 / 868$ & \texttt{decide +kernel} \\
 $32$ & $> 1010$ (TaSSAT 2024) & $\mathbf{> 1014}$ ($\ge 1015$) & $\mathbf{+4}$ & $89 / 925$ & \texttt{decide +kernel} \\
@@ -173,8 +189,8 @@ All seven witnesses are bundled in \texttt{StandaloneKernelCerts.lean}, which en
 \section{Replication and Independent Verification}
 The public replication package contains:
 \begin{enumerate}
-  \item \texttt{certificates/}: all $12$ explicit witness coloring strings and \texttt{StandaloneKernelCerts.lean};
-  \item \texttt{verify\_all\_12\_records.py}: a zero-dependency Python~3 script verifying every length, alphabet constraint, joker count, and progression-free property from first principles in under $2\,\text{s}$.
+  \item \texttt{certificates/}: all $15$ explicit witness coloring strings and \texttt{StandaloneKernelCerts.lean};
+  \item \texttt{verify\_all\_records.py} (along with the backwards-compatible \texttt{verify\_all\_12\_records.py}): zero-dependency Python~3 scripts verifying every length, alphabet constraint, joker count, and progression-free property from first principles in under $2\,\text{s}$.
 \end{enumerate}
 
 \begin{thebibliography}{9}
